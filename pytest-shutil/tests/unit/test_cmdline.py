@@ -15,11 +15,13 @@ def test_pretty_formatter(monkeypatch):
     f.title('A Title')
     f.hr()
     f.p('A Paragraph', 'red')
-    assert f.buffer == [
-        '\x1b[1m\x1b[34m  A Title\x1b[0m',
-        '\x1b[1m\x1b[34m--------------------------------------------------------------------------------\x1b[0m',
-        '\x1b[31mA Paragraph\x1b[0m'
-        ]
+    # termcolor 3.4 combines bold and blue into a single SGR sequence.
+    lines = [line.replace('\x1b[1m\x1b[34m', '\x1b[1;34m') for line in f.buffer]
+    assert lines == [
+        '\x1b[1;34m  A Title\x1b[0m',
+        '\x1b[1;34m' + '-' * 80 + '\x1b[0m',
+        '\x1b[31mA Paragraph\x1b[0m',
+    ]
     f.flush()
 
 
