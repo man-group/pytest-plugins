@@ -23,6 +23,7 @@ install_requires = ['pytest-fixture-config',
                     'pytest',
                     'virtualenv',
                     'importlib-metadata',
+                    'packaging',
                     ]
 
 entry_points = {

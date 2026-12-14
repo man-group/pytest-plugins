@@ -278,7 +278,7 @@ class VirtualEnv(Workspace):
             self._importlib_metadata_installed = True
 
     def _install_package_from_editable_egg_link(self, egg_link, package):
-        import pkg_resources
+        from packaging.requirements import InvalidRequirement, Requirement
 
         if sys.platform == "win32":
             shutil.copy(egg_link, self.virtualenv / "Lib" / "site-packages" / egg_link.name)
@@ -292,8 +292,11 @@ class VirtualEnv(Workspace):
             pth.write("\n")
         for spec in package.requires:
             if not _is_extra_requirement(spec):
-                dependency = next(pkg_resources.parse_requirements(spec), None)
-                if dependency and (not dependency.marker or dependency.marker.evaluate()):
+                try:
+                    dependency = Requirement(spec)
+                except InvalidRequirement:
+                    continue
+                if not dependency.marker or dependency.marker.evaluate():
                     self.install_package(dependency.name, version=PackageVersion.CURRENT)
 
 
