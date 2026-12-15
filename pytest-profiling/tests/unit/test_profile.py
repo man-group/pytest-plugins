@@ -41,12 +41,8 @@ def test_generates_svg():
     plugin = Profiling(True)
     plugin.gprof2dot = "/somewhere/gprof2dot"
     plugin.profs = [sentinel.prof]
-    popen1 = Mock(
-        communicate=Mock(return_value=[None, None]), poll=Mock(return_value=0), returncode=0
-    )
-    popen2 = Mock(
-        communicate=Mock(return_value=[None, None]), poll=Mock(return_value=0), returncode=0
-    )
+    popen1 = Mock(wait=Mock(return_value=0))
+    popen2 = Mock(communicate=Mock(return_value=(b"", b"")), returncode=0)
     with patch("pstats.Stats"):
         with patch("subprocess.Popen") as popen:
             popen.return_value.__enter__.side_effect = [popen1, popen2]
@@ -80,18 +76,30 @@ def test_writes_summary_svg():
     plugin = Profiling(True)
     plugin.profs = [sentinel.prof]
     terminalreporter = Mock()
-    popen1 = Mock(
-        communicate=Mock(return_value=[None, None]), poll=Mock(return_value=0), returncode=0
-    )
-    popen2 = Mock(
-        communicate=Mock(return_value=[None, None]), poll=Mock(return_value=0), returncode=0
-    )
+    popen1 = Mock(wait=Mock(return_value=0))
+    popen2 = Mock(communicate=Mock(return_value=(b"", b"")), returncode=0)
     with patch("pstats.Stats"):
         with patch("subprocess.Popen") as popen:
             popen.return_value.__enter__.side_effect = [popen1, popen2]
             plugin.pytest_sessionfinish(Mock(), Mock())
         plugin.pytest_terminal_summary(terminalreporter)
-    assert "SVG" in terminalreporter.write.call_args[0][0]
+    assert "SVG profile created" in terminalreporter.write.call_args[0][0]
+
+
+def test_svg_reports_a_gprof2dot_failure_even_when_dot_succeeds():
+    plugin = Profiling(True)
+    plugin.profs = [sentinel.prof]
+    terminalreporter = Mock()
+    gprof2dot = Mock(returncode=None, wait=Mock(return_value=2))
+    dot = Mock(communicate=Mock(return_value=(b"", b"")), returncode=0)
+
+    with patch("pstats.Stats"), patch("subprocess.Popen") as popen:
+        popen.return_value.__enter__.side_effect = [gprof2dot, dot]
+        plugin.pytest_sessionfinish(Mock(), Mock())
+        plugin.pytest_terminal_summary(terminalreporter)
+
+    assert "gprof2dot failed with return code 2" in terminalreporter.write.call_args[0][0]
+    assert "SVG profile created" not in terminalreporter.write.call_args[0][0]
 
 
 def test_adds_options():

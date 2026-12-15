@@ -75,19 +75,18 @@ class Profiling(object):
                             dot_args, stdin=pgprof.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE
                         ) as pdot:
                             pgprof.stdout.close()  # Allow pgprof to receive a SIGPIPE if pdot exits
-                            stdout, stderr = pdot.communicate()
-                            if pgprof.returncode != 0:
-                                self.err_msg = f"gprof2dot failed with return code {pgprof.returncode}"
-                                self.exit_code = pgprof.returncode
-                            if pdot.returncode != 0:
-                                self.err_msg = f"dot failed with return code {pdot.returncode}: {stderr.decode()}"
-                                self.exit_code = pdot.returncode
-                            else:
-                                self.exit_code = 0
+                            _, stderr = pdot.communicate()
+                        gprof2dot_status = pgprof.wait()
 
-                except subprocess.CalledProcessError as e:
-                    self.err_msg = stderr.decode()
-                    self.exit_code = 1
+                    if pdot.returncode != 0:
+                        self.err_msg = f"dot failed with return code {pdot.returncode}: {stderr.decode()}"
+                        self.exit_code = pdot.returncode
+                    elif gprof2dot_status != 0:
+                        self.err_msg = f"gprof2dot failed with return code {gprof2dot_status}"
+                        self.exit_code = gprof2dot_status
+                    else:
+                        self.exit_code = 0
+
                 except FileNotFoundError as e:
                     self.err_msg = str(e)
                     self.exit_code = 1
