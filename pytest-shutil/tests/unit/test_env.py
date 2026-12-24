@@ -41,6 +41,33 @@ def test_unset_env():
             del os.environ[TEMP_NAME]
 
 
+def test_unset_env_restores_on_error():
+    with env.set_env(TEMP_NAME, 'original'):
+        with pytest.raises(RuntimeError):
+            with env.unset_env([TEMP_NAME]):
+                assert TEMP_NAME not in os.environ
+                os.environ[TEMP_NAME] = 'temporary'
+                raise RuntimeError()
+        assert os.environ[TEMP_NAME] == 'original'
+
+
+def test_no_env_restores_on_error():
+    with env.set_env(TEMP_NAME, 'original'):
+        with pytest.raises(RuntimeError):
+            with env.no_env(TEMP_NAME):
+                raise RuntimeError()
+        assert os.environ[TEMP_NAME] == 'original'
+
+
+def test_no_env_removes_new_value_on_error():
+    with env.set_env(TEMP_NAME, None):
+        with pytest.raises(RuntimeError):
+            with env.no_env(TEMP_NAME):
+                os.environ[TEMP_NAME] = 'temporary'
+                raise RuntimeError()
+        assert TEMP_NAME not in os.environ
+
+
 def test_no_env_ok_if_exists():
     ev = os.environ[TEMP_NAME] = 'junk_name'
     try:

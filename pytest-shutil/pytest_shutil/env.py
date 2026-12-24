@@ -53,34 +53,18 @@ def unset_env(env_var_skiplist):
     new_values = dict((k, v) for k, v in os.environ.items() if k not in env_var_skiplist)
 
     # Update variables to their temporary values
-    update_environment(new_values)
-    (yield)
-    # Restore original environment
-    update_environment(saved_values)
+    try:
+        update_environment(new_values)
+        yield
+    finally:
+        update_environment(saved_values)
 
 
 @contextmanager
 def no_env(key):
-    """
-    Context Mgr to asserting no environment variable of the given name exists
-    (sto enable the testing of the case where no env var of this name exists)
-    """
-    try:
-        orig_value = os.environ[key]
-        del os.environ[key]
-        env_has_key = True
-    except KeyError:
-        env_has_key = False
-
-    yield
-    if env_has_key:
-        os.environ[key] = orig_value
-    else:
-        # there shouldn't be a key in org state.. just check that there isn't
-        try:
-            del os.environ[key]
-        except KeyError:
-            pass
+    """Temporarily remove a single environment variable."""
+    with set_env(key, None):
+        yield
 
 
 @contextmanager
