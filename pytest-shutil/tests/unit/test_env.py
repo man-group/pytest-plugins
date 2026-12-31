@@ -81,3 +81,13 @@ def test_set_home():
     with env.set_home('/tmp'):
         assert os.environ['HOME'] == '/tmp'
     assert os.environ['HOME'] == home
+
+def test_pythonpath_uses_native_separator(monkeypatch):
+    import sys
+
+    paths = [os.path.abspath('one'), os.path.abspath('two spaces')]
+    monkeypatch.setattr(sys, 'path', paths)
+    monkeypatch.setenv('PYTHONPATH', 'old')
+    child = env.get_env_with_pythonpath()
+    assert child['PYTHONPATH'].split(os.pathsep) == paths
+    assert os.environ['PYTHONPATH'] == 'old'
