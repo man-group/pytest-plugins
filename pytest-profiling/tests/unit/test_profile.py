@@ -112,3 +112,28 @@ def test_configures():
 
 def test_clean_filename():
     assert pytest_profiling.clean_filename("a:b/c\256d") == "a_b_c_d"
+
+
+def test_colliding_profile_names_keep_both_runs(tmp_path):
+    import pstats
+
+    def first():
+        pass
+
+    def second():
+        pass
+
+    plugin = Profiling(False, dir=[str(tmp_path)])
+    for name, run in [('test_x[a/b]', first), ('test_x[a:b]', second)]:
+        item = Mock()
+        item.name = name
+        protocol = plugin.pytest_runtest_protocol(item, None)
+        next(protocol)
+        run()
+        list(protocol)
+
+    plugin.pytest_sessionfinish(None, 0)
+    stats = pstats.Stats(plugin.combined).stats
+    calls = {key[2]: data[1] for key, data in stats.items()}
+    assert calls['first'] == calls['second'] == 1
+    assert os.path.basename(plugin.profs[0]) == 'test_x[a_b].prof'
