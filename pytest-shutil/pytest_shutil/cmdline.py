@@ -121,7 +121,7 @@ class TempDir(object):
                 get_log().info('Deleting %s' % self.dir)
                 shutil.rmtree(self.dir)
             except Exception as e:
-                get_log().error('could not delete %s - %s' % (self.dir, e[0]))
+                get_log().error('could not delete %s - %s', self.dir, e)
             finally:
                 self.dir = None
 
