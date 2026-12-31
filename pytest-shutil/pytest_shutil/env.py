@@ -107,5 +107,5 @@ def get_env_with_pythonpath():
         a bunch of test dependencies to sys.path at run-time.
     """
     env = get_clean_python_env()
-    env['PYTHONPATH'] = ';'.join(sys.path)
+    env['PYTHONPATH'] = os.pathsep.join(sys.path)
     return env
