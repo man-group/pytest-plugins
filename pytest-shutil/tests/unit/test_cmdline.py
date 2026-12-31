@@ -39,3 +39,20 @@ def test_copy_files(workspace):
     cmdline.copy_files(d1, d2)
     assert (d2 / 'foo').exists()
     assert (d2 / 'bar').exists()
+
+
+def test_tempdir_cleanup_does_not_mask_body_error(tmp_path, monkeypatch, caplog):
+    def fail_cleanup(path):
+        raise OSError("directory in use")
+
+    monkeypatch.setattr(cmdline.shutil, "rmtree", fail_cleanup)
+    directory = cmdline.TempDir(force_dir=str(tmp_path))
+    try:
+        with directory:
+            raise RuntimeError("original failure")
+    except RuntimeError as exc:
+        assert str(exc) == "original failure"
+    else:
+        raise AssertionError("body error was suppressed")
+    assert "directory in use" in caplog.text
+    assert directory.dir is None
