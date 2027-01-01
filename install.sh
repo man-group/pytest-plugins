@@ -153,7 +153,7 @@ function install_apache {
   service apache2 stop; update-rc.d apache2 disable;
 }
 
-function install_minio (
+install_minio() (
   # MinIO retired the standalone download. Build the last upstream release
   # on the Docker-equipped CircleCI machine, without mounting the checkout.
   local out
