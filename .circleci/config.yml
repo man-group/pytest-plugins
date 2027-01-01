@@ -103,7 +103,9 @@ job-tmpl: &job-tmpl
           . venv/bin/activate
           # Ubuntu 20.04 ships MongoDB 3.6 (wire version 6). PyMongo 4.11
           # requires wire version 7. Keep this limit local to the CI fixture.
-          python -m pip install 'pymongo<4.11'
+          # The same image has Redis 5, before the HELLO handshake used
+          # by redis-py 8 when negotiating RESP3.
+          python -m pip install 'pymongo<4.11' 'redis<8'
           make develop
     - run:
         name: Run Tests - pytest-fixture-config
