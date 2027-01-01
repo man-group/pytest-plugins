@@ -10,12 +10,16 @@ def test_umask(workspace):
     assert (f.stat().st_mode & 0o777) == 0o464
 
 def test_pretty_formatter(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("ANSI_COLORS_DISABLED", raising=False)
     monkeypatch.setenv("FORCE_COLOR", "1")
     f = cmdline.PrettyFormatter()
     f.title('A Title')
     f.hr()
     f.p('A Paragraph', 'red')
-    assert f.buffer == [
+    # termcolor 3.4 combines bold and blue into a single ANSI sequence.
+    lines = [line.replace('\x1b[1;34m', '\x1b[1m\x1b[34m') for line in f.buffer]
+    assert lines == [
         '\x1b[1m\x1b[34m  A Title\x1b[0m',
         '\x1b[1m\x1b[34m--------------------------------------------------------------------------------\x1b[0m',
         '\x1b[31mA Paragraph\x1b[0m'

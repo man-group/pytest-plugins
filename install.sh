@@ -103,7 +103,7 @@ function init_venv {
 
 function update_apt_sources {
   # Add Jenkins GPG key and repository
-  curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key | gpg --dearmor -o /usr/share/keyrings/jenkins-archive-keyring.gpg
+  curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key | gpg --dearmor -o /usr/share/keyrings/jenkins-archive-keyring.gpg
   echo "deb [signed-by=/usr/share/keyrings/jenkins-archive-keyring.gpg] https://pkg.jenkins.io/debian-stable binary/" | tee /etc/apt/sources.list.d/jenkins.list > /dev/null
 
   # Add MongoDB GPG key and repository
@@ -153,11 +153,17 @@ function install_apache {
   service apache2 stop; update-rc.d apache2 disable;
 }
 
-function install_minio {
-  wget -q https://dl.minio.io/server/minio/release/linux-amd64/minio -O /tmp/minio
-  mv /tmp/minio /usr/local/bin/minio
-  chmod a+x /usr/local/bin/minio
-}
+install_minio() (
+  # MinIO retired the standalone download. Build the last upstream release
+  # on the Docker-equipped CircleCI machine, without mounting the checkout.
+  local out
+  out=$(mktemp -d)
+  trap 'rm -f "$out/minio"; rmdir "$out"' EXIT
+  docker run --rm -v "$out:/out" -e GOBIN=/out -e CGO_ENABLED=0 \
+    golang:1.24.8-bookworm go install github.com/minio/minio@RELEASE.2025-10-15T17-29-55Z
+  install -m 0755 "$out/minio" /usr/local/bin/minio
+  /usr/local/bin/minio --version
+)
 
 function install_chrome_headless {
   wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -O /tmp/google-chrome-stable_current_amd64.deb
