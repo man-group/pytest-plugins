@@ -128,8 +128,16 @@ class DevpiServer(HTTPTestServer):
     def post_setup(self):
         # Connect to our server
         self.api('use', self.uri)
-        # Create and log in initial user
-        self.api('user', '-c', self.user, 'password={}'.format(self.password))
+        # devpi-server 6.22 restricts user creation to root by default.
+        # Only a freshly initialized fixture has the known initial root
+        # credentials. Leave imported server data and its policy alone.
+        if not self.data:
+            self.api('login', 'root', '--password=')
+        try:
+            self.api('user', '-c', self.user, 'password={}'.format(self.password))
+        finally:
+            if not self.data:
+                self.api('logoff')
         self.api('login', self.user, '--password={}'.format(self.password))
         # Create and use stand-alone index
         self.api('index', '-c', self.index, 'bases=')
