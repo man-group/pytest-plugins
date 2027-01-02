@@ -37,7 +37,8 @@ class Profiling(object):
         self.stripdirs = stripdirs
         self.element_number = element_number
         self.profs = []
-        self._profile_paths = set()
+        # Keep the session summary separate even for an item named "combined".
+        self._profile_names = {"combined.prof"}
         self.gprof2dot = os.path.abspath(os.path.join(os.path.dirname(sys.executable), 'gprof2dot'))
         if not os.path.isfile(self.gprof2dot):
             # Can't see gprof in the local bin dir, we'll just have to hope it's on the path somewhere
@@ -111,14 +112,13 @@ class Profiling(object):
                 )
 
     def _profile_path(self, name):
-        stem = os.path.abspath(os.path.join(self.dir, name))
-        path = stem + ".prof"
+        filename = name + ".prof"
         suffix = 1
-        while os.path.normcase(path) in self._profile_paths:
+        while os.path.normcase(filename) in self._profile_names:
             suffix += 1
-            path = "{}-{}.prof".format(stem, suffix)
-        self._profile_paths.add(os.path.normcase(path))
-        return path
+            filename = "{}-{}.prof".format(name, suffix)
+        self._profile_names.add(os.path.normcase(filename))
+        return os.path.abspath(os.path.join(self.dir, filename))
 
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_protocol(self, item, nextitem):
