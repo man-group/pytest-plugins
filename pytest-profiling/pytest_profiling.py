@@ -37,6 +37,8 @@ class Profiling(object):
         self.stripdirs = stripdirs
         self.element_number = element_number
         self.profs = []
+        # Keep the session summary separate even for an item named "combined".
+        self._profile_names = {"combined.prof"}
         self.gprof2dot = os.path.abspath(os.path.join(os.path.dirname(sys.executable), 'gprof2dot'))
         if not os.path.isfile(self.gprof2dot):
             # Can't see gprof in the local bin dir, we'll just have to hope it's on the path somewhere
@@ -109,9 +111,18 @@ class Profiling(object):
                     f"Error message={self.err_msg}"
                 )
 
+    def _profile_path(self, name):
+        filename = name + ".prof"
+        suffix = 1
+        while os.path.normcase(filename) in self._profile_names:
+            suffix += 1
+            filename = "{}-{}.prof".format(name, suffix)
+        self._profile_names.add(os.path.normcase(filename))
+        return os.path.abspath(os.path.join(self.dir, filename))
+
     @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_protocol(self, item, nextitem):
-        prof_filename = os.path.abspath(os.path.join(self.dir, clean_filename(item.name) + ".prof"))
+        prof_filename = self._profile_path(clean_filename(item.name))
         try:
             os.makedirs(os.path.dirname(prof_filename))
         except OSError:
@@ -130,7 +141,7 @@ class Profiling(object):
                 raise
 
             hash_str = md5(item.name.encode('utf-8')).hexdigest()[:LARGE_FILENAME_HASH_LEN]
-            prof_filename = os.path.join(self.dir, hash_str + ".prof")
+            prof_filename = self._profile_path(hash_str)
             prof.dump_stats(prof_filename)
         self.profs.append(prof_filename)
 

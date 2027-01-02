@@ -112,3 +112,45 @@ def test_configures():
 
 def test_clean_filename():
     assert pytest_profiling.clean_filename("a:b/c\256d") == "a_b_c_d"
+
+
+def _profile_items(tmp_path, items):
+    plugin = Profiling(False, dir=[str(tmp_path)])
+    for name, run in items:
+        item = Mock()
+        item.name = name
+        protocol = plugin.pytest_runtest_protocol(item, None)
+        next(protocol)
+        run()
+        list(protocol)
+
+    plugin.pytest_sessionfinish(None, 0)
+    return plugin
+
+
+def test_colliding_profile_names_keep_both_runs(tmp_path):
+    import pstats
+
+    def first():
+        pass
+
+    def second():
+        pass
+
+    plugin = _profile_items(tmp_path, [('test_x[a/b]', first), ('test_x[a:b]', second)])
+    stats = pstats.Stats(plugin.combined).stats
+    calls = {key[2]: data[1] for key, data in stats.items()}
+    assert calls['first'] == calls['second'] == 1
+    assert os.path.basename(plugin.profs[0]) == 'test_x[a_b].prof'
+
+
+def test_combined_profile_does_not_overwrite_item(tmp_path):
+    import pstats
+
+    def other():
+        pass
+
+    plugin = _profile_items(tmp_path, [('combined', lambda: None), ('test_other', other)])
+    assert os.path.basename(plugin.combined) == 'combined.prof'
+    assert not any(key[2] == 'other' for key in pstats.Stats(plugin.profs[0]).stats)
+    assert any(key[2] == 'other' for key in pstats.Stats(plugin.combined).stats)
